@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sweetspot">
+<meta name="theme-color" content="#07070c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Sweetspot</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #07070c;
+    --glass: rgba(255,255,255,.055);
+    --glass-2: rgba(255,255,255,.09);
+    --stroke: rgba(255,255,255,.09);
+    --text: #f5f5fa;
+    --muted: rgba(235,235,245,.55);
+    --teal: #5eead4; --indigo: #818cf8; --violet: #a78bfa; --pink: #e879f9;
+    --grad: linear-gradient(135deg, var(--teal), var(--indigo) 55%, var(--pink));
+    --low: #fbbf24; --ok: #34d399; --high: #fb7185;
+    --ease: cubic-bezier(.2,.8,.2,1);
+    --spring: cubic-bezier(.34,1.56,.64,1);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+    font-feature-settings: "tnum";
+    min-height: 100vh; overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+  [hidden] { display: none !important; }
+
+  /* ---------- Aurora background ---------- */
+  .aurora { position: fixed; inset: -20%; z-index: -1; filter: blur(80px); opacity: .5; pointer-events: none; }
+  .aurora i { position: absolute; border-radius: 50%; mix-blend-mode: screen; }
+  .aurora i:nth-child(1) { width: 55vmax; height: 55vmax; background: #0d9488; top: -5%; left: -10%; animation: drift1 22s ease-in-out infinite alternate; }
+  .aurora i:nth-child(2) { width: 50vmax; height: 50vmax; background: #6d28d9; top: 10%; right: -15%; animation: drift2 26s ease-in-out infinite alternate; }
+  .aurora i:nth-child(3) { width: 45vmax; height: 45vmax; background: #be185d; bottom: -10%; left: 15%; opacity: .7; animation: drift3 30s ease-in-out infinite alternate; }
+  @keyframes drift1 { to { transform: translate(15vw, 20vh) scale(1.15); } }
+  @keyframes drift2 { to { transform: translate(-20vw, 15vh) scale(.9); } }
+  @keyframes drift3 { to { transform: translate(10vw, -20vh) scale(1.2); } }
+
+  .wrap { max-width: 520px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 12px) 18px calc(env(safe-area-inset-bottom) + 120px); }
+  .glass {
+    background: var(--glass); border: 1px solid var(--stroke); border-radius: 26px;
+    backdrop-filter: blur(24px) saturate(140%); -webkit-backdrop-filter: blur(24px) saturate(140%);
+  }
+  .grad-text { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  /* entrance */
+  .rise { opacity: 0; transform: translateY(18px); animation: rise .7s var(--ease) forwards; animation-delay: calc(var(--d, 0) * 70ms); }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+
+  /* ---------- Header ---------- */
+  header { display: flex; align-items: center; gap: 12px; padding: 10px 2px 18px; }
+  header .logo { width: 40px; height: 40px; border-radius: 12px; box-shadow: 0 6px 24px rgba(129,140,248,.35); }
+  header .titles { flex: 1; min-width: 0; }
+  header .hello { font-size: 13px; color: var(--muted); }
+  header .brand { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+  .iconbtn { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; transition: transform .2s var(--spring), background .2s; }
+  .iconbtn:active { transform: scale(.9); background: var(--glass-2); }
+  .iconbtn svg { width: 22px; height: 22px; }
+
+  /* ---------- Hero gauge ---------- */
+  .hero { padding: 22px 20px 20px; text-align: center; position: relative; overflow: hidden; }
+  .gauge { position: relative; width: 230px; height: 200px; margin: 0 auto; }
+  .gauge svg { width: 230px; height: 230px; position: absolute; top: 0; left: 0; overflow: visible; }
+  .gauge .track { stroke: rgba(255,255,255,.08); }
+  .gauge .band { stroke: rgba(52,211,153,.28); }
+  .gauge .arc { transition: stroke-dashoffset 1.2s var(--ease), stroke .6s; filter: drop-shadow(0 0 10px var(--glow, transparent)); }
+  .gauge .knob { transition: transform 1.2s var(--ease); }
+  .gauge .center { position: absolute; inset: 0 0 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .gauge .num { font-size: 64px; font-weight: 700; letter-spacing: -.04em; line-height: 1; }
+  .gauge .unit { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--glass-2); }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 0 currentColor; animation: pulse 2s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 60%, transparent); } 70%, 100% { box-shadow: 0 0 0 8px transparent; } }
+  .hero .when { font-size: 13px; color: var(--muted); margin-top: 10px; }
+
+  /* ---------- Stats ---------- */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+  .stat { padding: 14px 10px; text-align: center; border-radius: 20px; }
+  .stat b { display: block; font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+  .stat span { font-size: 12px; color: var(--muted); }
+
+  /* ---------- Section ---------- */
+  .section-head { display: flex; align-items: center; justify-content: space-between; margin: 26px 4px 10px; }
+  h2 { font-size: 18px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+
+  /* segmented control */
+  .seg { position: relative; display: inline-flex; padding: 3px; border-radius: 12px; background: var(--glass); border: 1px solid var(--stroke); }
+  .seg button { position: relative; z-index: 1; padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--muted); transition: color .25s; }
+  .seg button.on { color: var(--text); }
+  .seg .slider { position: absolute; top: 3px; bottom: 3px; border-radius: 9px; background: var(--glass-2); box-shadow: 0 2px 8px rgba(0,0,0,.3); transition: left .35s var(--spring), width .35s var(--spring); }
+
+  /* ---------- Chart ---------- */
+  .chart { padding: 16px 12px 10px; }
+  .chart svg { width: 100%; height: 190px; display: block; overflow: visible; }
+  .chart .line { fill: none; stroke: url(#lineGrad); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .chart .draw { animation: draw 1.4s var(--ease) forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .chart .area { opacity: 0; animation: fade .9s .4s var(--ease) forwards; }
+  .chart .pt { transform-box: fill-box; transform-origin: center; transform: scale(0); animation: pop .45s var(--spring) forwards; }
+  @keyframes pop { to { transform: scale(1); } }
+  @keyframes fade { to { opacity: 1; } }
+  .chart .axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); padding: 6px 4px 0; }
+  .chart .empty { fill: var(--muted); font-size: 13px; }
+
+  /* ---------- History ---------- */
+  .day { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin: 16px 6px 8px; }
+  .entry {
+    display: flex; align-items: center; gap: 14px; padding: 14px 14px; margin-bottom: 8px; border-radius: 20px;
+    transition: transform .35s var(--ease), opacity .35s, max-height .35s var(--ease), margin .35s, padding .35s;
+    max-height: 90px; overflow: hidden;
+  }
+  .entry.new { animation: flash 1.6s var(--ease); }
+  @keyframes flash { 0% { box-shadow: 0 0 0 2px var(--violet), 0 0 30px rgba(167,139,250,.5); } 100% { box-shadow: 0 0 0 0 transparent; } }
+  .entry.gone { opacity: 0; transform: translateX(60px); max-height: 0; margin: 0; padding-top: 0; padding-bottom: 0; }
+  .badge { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; font-weight: 700; font-size: 18px; flex: none; position: relative; }
+  .badge::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: .14; }
+  .entry .meta { flex: 1; min-width: 0; }
+  .entry .meta b { display: block; font-weight: 600; }
+  .entry .meta span { font-size: 13px; color: var(--muted); }
+  .entry .del { width: 34px; height: 34px; border-radius: 10px; color: var(--muted); display: grid; place-items: center; transition: background .2s, color .2s, transform .2s var(--spring); }
+  .entry .del:active { transform: scale(.85); background: rgba(251,113,133,.15); color: var(--high); }
+  .empty-state { text-align: center; padding: 34px 20px; color: var(--muted); }
+  .empty-state .big { font-size: 40px; margin-bottom: 8px; }
+
+  /* ---------- FAB ---------- */
+  .fab {
+    position: fixed; right: 22px; bottom: calc(env(safe-area-inset-bottom) + 22px); z-index: 20;
+    width: 64px; height: 64px; border-radius: 22px; background: var(--grad); color: #0b0b14;
+    display: grid; place-items: center; box-shadow: 0 12px 34px rgba(129,140,248,.5), inset 0 1px 0 rgba(255,255,255,.4);
+    transition: transform .25s var(--spring);
+  }
+  .fab:active { transform: scale(.88) rotate(90deg); }
+  .fab svg { width: 28px; height: 28px; }
+
+  /* ---------- Sheets ---------- */
+  .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: opacity .35s; z-index: 30;
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+  .backdrop.open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; max-width: 560px; margin: 0 auto;
+    padding: 10px 20px calc(env(safe-area-inset-bottom) + 20px);
+    background: rgba(22,20,38,.92); border: 1px solid var(--stroke); border-bottom: 0; border-radius: 30px 30px 0 0;
+    backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+    transform: translateY(105%); transition: transform .5s var(--ease);
+    max-height: 92vh; overflow-y: auto;
+  }
+  .sheet.open { transform: none; }
+  .grab { width: 40px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.2); margin: 0 auto 14px; display: block; }
+  .sheet h3 { margin: 0 0 16px; font-size: 20px; text-align: center; }
+
+  .bigin { text-align: center; padding: 6px 0 14px; }
+  .bigin input {
+    width: 100%; border: 0; background: transparent; color: var(--text); text-align: center; outline: none;
+    font-size: 76px; font-weight: 700; letter-spacing: -.04em; caret-color: var(--violet); padding: 0;
+  }
+  .bigin input::placeholder { color: rgba(255,255,255,.15); }
+  .bigin .u { color: var(--muted); font-size: 14px; }
+  .preview { height: 22px; font-size: 14px; font-weight: 600; transition: color .3s; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 6px 0 16px; }
+  .chip { padding: 9px 14px; border-radius: 999px; font-size: 14px; font-weight: 500; background: var(--glass); border: 1px solid var(--stroke); transition: all .25s var(--spring); }
+  .chip.on { background: var(--grad); color: #0b0b14; border-color: transparent; transform: scale(1.05); font-weight: 600; }
+
+  label { display: block; font-size: 12px; color: var(--muted); margin: 0 4px 6px; font-weight: 500; }
+  .row { display: flex; gap: 10px; }
+  .row > div { flex: 1; min-width: 0; }
+  .field { margin-bottom: 14px; }
+  .input {
+    width: 100%; font-size: 17px; padding: 14px; border-radius: 14px; border: 1px solid var(--stroke);
+    background: rgba(255,255,255,.05); color: var(--text); -webkit-appearance: none; appearance: none; outline: none;
+    transition: border-color .2s, background .2s;
+  }
+  .input:focus { border-color: var(--violet); background: rgba(167,139,250,.08); }
+
+  .btn {
+    width: 100%; padding: 16px; border-radius: 18px; font-size: 17px; font-weight: 700;
+    background: var(--grad); color: #0b0b14; position: relative; overflow: hidden;
+    transition: transform .2s var(--spring), box-shadow .2s; box-shadow: 0 10px 30px rgba(129,140,248,.35);
+  }
+  .btn:active { transform: scale(.97); }
+  .btn::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); transform: translateX(-100%); animation: shine 3.5s 1s infinite; }
+  @keyframes shine { 30%, 100% { transform: translateX(100%); } }
+  .btn.ghost { background: var(--glass); color: var(--text); box-shadow: none; border: 1px solid var(--stroke); font-weight: 600; }
+  .btn.ghost::after { display: none; }
+  .btn.danger { color: var(--high); }
+  .actions { display: flex; gap: 10px; margin-top: 10px; }
+  .hint { font-size: 12px; color: var(--muted); margin: -4px 4px 14px; }
+
+  /* ---------- Login ---------- */
+  #login { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 24px; max-width: 440px; margin: 0 auto; }
+  #login .mark { width: 96px; height: 96px; border-radius: 28px; margin: 0 auto 18px; display: block;
+    box-shadow: 0 20px 60px rgba(129,140,248,.45); animation: float 5s ease-in-out infinite; }
+  @keyframes float { 50% { transform: translateY(-10px) rotate(-2deg); } }
+  #login h1 { text-align: center; font-size: 40px; margin: 0; letter-spacing: -.03em; }
+  #login p.tag { text-align: center; color: var(--muted); margin: 6px 0 28px; }
+  #login form { padding: 22px; }
+  .shake { animation: shake .45s; }
+  @keyframes shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+  .err { color: var(--high); font-size: 14px; min-height: 20px; text-align: center; margin: -4px 0 10px; }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 14px); z-index: 50;
+    transform: translate(-50%, -150%); transition: transform .5s var(--spring);
+    padding: 12px 18px; border-radius: 999px; font-weight: 600; font-size: 15px; display: flex; gap: 8px; align-items: center;
+    background: rgba(30,28,50,.9); border: 1px solid var(--stroke); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  }
+  .toast.show { transform: translate(-50%, 0); }
+  .toast svg { width: 20px; height: 20px; color: var(--ok); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="aurora"><i></i><i></i><i></i></div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5eead4"/><stop offset=".55" stop-color="#818cf8"/><stop offset="1" stop-color="#e879f9"/>
+    </linearGradient>
+    <symbol id="logo" viewBox="0 0 512 512">
+      <rect width="512" height="512" rx="0" fill="#100e20"/>
+      <circle cx="256" cy="300" r="230" fill="#8b5cf6" opacity=".22"/>
+      <path d="M256 70 C256 70 128 222 128 306 A128 128 0 0 0 384 306 C384 222 256 70 256 70 Z" fill="url(#brandGrad)"/>
+      <circle cx="256" cy="306" r="54" fill="none" stroke="#fff" stroke-width="18" opacity=".95"/>
+      <circle cx="256" cy="306" r="18" fill="#fff"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- ================= LOGIN ================= -->
+<section id="login" hidden>
+  <div class="rise"><svg class="mark"><use href="#logo"/></svg></div>
+  <h1 class="rise" style="--d:1"><span class="grad-text">Sweetspot</span></h1>
+  <p class="tag rise" style="--d:2">Stay in your sweet spot.</p>
+  <form class="glass rise" style="--d:3" id="loginForm" autocomplete="on">
+    <div class="field"><label for="user">Username</label>
+      <input class="input" id="user" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" required></div>
+    <div class="field"><label for="pass">Password</label>
+      <input class="input" id="pass" name="password" type="password" autocomplete="current-password" required></div>
+    <div class="err" id="loginErr"></div>
+    <button class="btn" type="submit">Log in</button>
+  </form>
+</section>
+
+<!-- ================= APP ================= -->
+<main id="app" hidden>
+  <div class="wrap">
+    <header class="rise">
+      <svg class="logo"><use href="#logo"/></svg>
+      <div class="titles">
+        <div class="hello" id="hello">Hello</div>
+        <div class="brand">Sweetspot</div>
+      </div>
+      <button class="iconbtn" id="settingsBtn" aria-label="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      </button>
+    </header>
+
+    <section class="glass hero rise" style="--d:1">
+      <div class="gauge">
+        <svg viewBox="0 0 230 230">
+          <defs><linearGradient id="lineGrad" x1="0" x2="1"><stop offset="0" stop-color="#5eead4"/><stop offset=".55" stop-color="#818cf8"/><stop offset="1" stop-color="#e879f9"/></linearGradient></defs>
+          <circle class="track" cx="115" cy="115" r="92" fill="none" stroke-width="14" stroke-linecap="round" id="gTrack"/>
+          <circle class="band" cx="115" cy="115" r="92" fill="none" stroke-width="14" id="gBand"/>
+          <circle class="arc" cx="115" cy="115" r="92" fill="none" stroke-width="14" stroke-linecap="round" id="gArc"/>
+          <g class="knob" id="gKnob" style="transform-origin:115px 115px"><circle cx="207" cy="115" r="9" fill="#fff"/></g>
+        </svg>
+        <div class="center">
+          <div class="num" id="heroNum">–</div>
+          <div class="unit unitLabel">mmol/L</div>
+        </div>
+      </div>
+      <div class="pill" id="heroPill"><span class="dot"></span><span id="heroStatus">No readings yet</span></div>
+      <div class="when" id="heroWhen">Tap + to add your first reading</div>
+    </section>
+
+    <div class="stats">
+      <div class="glass stat rise" style="--d:2"><b id="s7">–</b><span>7-day avg</span></div>
+      <div class="glass stat rise" style="--d:3"><b id="s30">–</b><span>30-day avg</span></div>
+      <div class="glass stat rise" style="--d:4"><b id="sTir">–</b><span>In range</span></div>
+    </div>
+
+    <div class="section-head rise" style="--d:5">
+      <h2>Trend</h2>
+      <div class="seg" id="periodSeg">
+        <span class="slider"></span>
+        <button data-days="7">7D</button><button data-days="30" class="on">30D</button><button data-days="90">90D</button>
+      </div>
+    </div>
+    <section class="glass chart rise" style="--d:6">
+      <svg id="chart" viewBox="0 0 340 190" preserveAspectRatio="none"></svg>
+      <div class="axis"><span id="axStart"></span><span id="axEnd"></span></div>
+    </section>
+
+    <div class="section-head rise" style="--d:7"><h2>History</h2></div>
+    <section id="list" class="rise" style="--d:8"></section>
+  </div>
+
+  <button class="fab" id="fab" aria-label="Add reading">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+</main>
+
+<div class="backdrop" id="backdrop"></div>
+
+<!-- Add reading sheet -->
+<form class="sheet" id="addSheet" autocomplete="off">
+  <span class="grab"></span>
+  <h3>New reading</h3>
+  <div class="bigin">
+    <input id="level" type="text" inputmode="decimal" placeholder="0.0" aria-label="Blood sugar level">
+    <div class="u unitLabel">mmol/L</div>
+    <div class="preview" id="preview"></div>
+  </div>
+  <div class="chips" id="chips">
+    <button type="button" class="chip">Fasting</button>
+    <button type="button" class="chip">Before meal</button>
+    <button type="button" class="chip">After meal</button>
+    <button type="button" class="chip">Bedtime</button>
+  </div>
+  <div class="row">
+    <div class="field"><label for="date">Date</label><input class="input" type="date" id="date" required></div>
+    <div class="field"><label for="time">Time</label><input class="input" type="time" id="time" required></div>
+  </div>
+  <button class="btn" type="submit">Save reading</button>
+</form>
+
+<!-- Settings sheet -->
+<div class="sheet" id="setSheet">
+  <span class="grab"></span>
+  <h3>Settings</h3>
+  <label>Unit</label>
+  <div class="seg" id="unitSeg" style="display:flex;margin-bottom:16px">
+    <span class="slider"></span>
+    <button type="button" data-unit="mmol" style="flex:1">mmol/L</button><button type="button" data-unit="mgdl" style="flex:1">mg/dL</button>
+  </div>
+  <div class="row">
+    <div class="field"><label for="lo">Target low</label><input class="input" type="text" inputmode="decimal" id="lo"></div>
+    <div class="field"><label for="hi">Target high</label><input class="input" type="text" inputmode="decimal" id="hi"></div>
+  </div>
+  <p class="hint">Use the target range from your doctor — it sets the colours and “in range” %.</p>
+  <label>Backup</label>
+  <div class="actions" style="margin-top:0">
+    <button class="btn ghost" type="button" id="exportBtn">Export CSV</button>
+    <button class="btn ghost" type="button" id="importBtn">Import CSV</button>
+  </div>
+  <input type="file" id="importFile" accept=".csv,text/csv" hidden>
+  <div class="actions"><button class="btn" type="button" id="saveSettings">Done</button></div>
+  <div class="actions"><button class="btn ghost danger" type="button" id="logoutBtn">Log out</button></div>
+</div>
+
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+(() => {
+  // Storage keys kept from the earlier version so existing readings carry over.
+  const KEY = 'sugarlog.entries.v1', SKEY = 'sugarlog.settings.v1', AUTH_KEY = 'sugarlog.auth.v1';
+  const MGDL = 18.0182;
+
+  // ---- Login (only a SHA-256 hash of the password lives in the code) ----
+  // Change it with:  printf '%s' 'NewPassword' | sha256sum
+  const USERNAME = 'Mel';
+  const PASSWORD_SHA256 = 'b355cbcfb385e28830b7758291da0f4a37419aab390c7a492dc3ef9265e5dd29';
+
+  const $ = id => document.getElementById(id);
+  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { toast('Could not save', false); } };
+  const pad = n => String(n).padStart(2, '0');
+
+  let entries = load(KEY, []);
+  let settings = Object.assign({ unit: 'mmol', lo: 4.0, hi: 7.8 }, load(SKEY, {}));
+  let period = 30, tag = '', lastNewId = null, shownHero = null;
+
+  // ---- Units & status ----
+  const isMg = () => settings.unit === 'mgdl';
+  const toDisp = v => isMg() ? Math.round(v * MGDL) : Math.round(v * 10) / 10;
+  const fromIn = v => isMg() ? v / MGDL : v;
+  const fmt = v => isMg() ? String(toDisp(v)) : toDisp(v).toFixed(1);
+  const unitName = () => isMg() ? 'mg/dL' : 'mmol/L';
+  const status = v => v < settings.lo ? ['Low', 'var(--low)', '#fbbf24'] : v > settings.hi ? ['High', 'var(--high)', '#fb7185'] : ['In range', 'var(--ok)', '#34d399'];
+
+  // ---- Toast ----
+  function toast(msg, ok = true) {
+    $('toastMsg').textContent = msg;
+    $('toast').querySelector('svg').style.display = ok ? '' : 'none';
+    $('toast').classList.add('show');
+    clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').classList.remove('show'), 2000);
+  }
+
+  // ---- Count-up number ----
+  function countTo(el, to, decimals, suffix = '') {
+    const from = parseFloat(el.dataset.v ?? '0') || 0;
+    el.dataset.v = to;
+    const start = performance.now(), dur = 900;
+    const step = now => {
+      const k = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = (from + (to - from) * e).toFixed(decimals) + suffix;
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  // ---- Segmented control slider ----
+  function moveSlider(seg) {
+    const on = seg.querySelector('button.on'), s = seg.querySelector('.slider');
+    if (!on) return;
+    s.style.left = on.offsetLeft + 'px'; s.style.width = on.offsetWidth + 'px';
+  }
+
+  // ---- Gauge ----
+  const R = 92, C = 2 * Math.PI * R, ARC = C * 0.75, START = 135;
+  const SCALE = [2, 16]; // mmol/L shown on the gauge
+  const frac = v => Math.max(0, Math.min(1, (v - SCALE[0]) / (SCALE[1] - SCALE[0])));
+  function setupGauge() {
+    for (const id of ['gTrack', 'gArc', 'gBand']) $(id).setAttribute('transform', `rotate(${START} 115 115)`);
+    $('gTrack').setAttribute('stroke-dasharray', `${ARC} ${C}`);
+    const a = frac(settings.lo) * ARC, b = frac(settings.hi) * ARC;
+    $('gBand').setAttribute('stroke-dasharray', `0 ${a} ${b - a} ${C}`);
+    $('gArc').setAttribute('stroke-dasharray', `${ARC} ${C}`);
+  }
+  function renderHero(latest) {
+    setupGauge();
+    const arc = $('gArc'), knob = $('gKnob');
+    if (!latest) {
+      arc.style.strokeDashoffset = ARC; arc.style.stroke = 'transparent';
+      knob.style.opacity = 0;
+      $('heroNum').textContent = '–'; delete $('heroNum').dataset.v;
+      $('heroStatus').textContent = 'No readings yet'; $('heroPill').style.color = 'var(--muted)';
+      $('heroWhen').textContent = 'Tap + to add your first reading';
+      return;
+    }
+    const f = frac(latest.v), [label, cssCol, hex] = status(latest.v);
+    // start from empty the first time for a satisfying sweep
+    if (shownHero === null) { arc.style.transition = 'none'; arc.style.strokeDashoffset = ARC; knob.style.transform = `rotate(${START}deg)`; arc.getBoundingClientRect(); arc.style.transition = ''; }
+    requestAnimationFrame(() => {
+      arc.style.strokeDashoffset = ARC * (1 - f);
+      arc.style.stroke = hex; arc.style.setProperty('--glow', hex + '99');
+      knob.style.opacity = 1; knob.style.transform = `rotate(${START + 270 * f}deg)`;
+    });
+    countTo($('heroNum'), toDisp(latest.v), isMg() ? 0 : 1);
+    $('heroStatus').textContent = label; $('heroPill').style.color = cssCol;
+    $('heroWhen').textContent = `${ago(latest.t)}${latest.tag ? ' · ' + latest.tag : ''}`;
+    shownHero = latest.id;
+  }
+  function ago(t) {
+    const m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return 'Just now';
+    if (m < 60) return `${m} min ago`;
+    const h = Math.round(m / 60); if (h < 24) return `${h} h ago`;
+    const d = Math.round(h / 24); return d === 1 ? 'Yesterday' : `${d} days ago`;
+  }
+
+  // ---- Stats ----
+  function inPeriod(days) { const cut = Date.now() - days * 864e5; return entries.filter(e => e.t >= cut); }
+  function renderStats() {
+    const avg = xs => xs.length ? xs.reduce((a, e) => a + e.v, 0) / xs.length : null;
+    const a7 = avg(inPeriod(7)), a30 = avg(inPeriod(30)), p = inPeriod(period);
+    a7 == null ? ($('s7').textContent = '–') : countTo($('s7'), toDisp(a7), isMg() ? 0 : 1);
+    a30 == null ? ($('s30').textContent = '–') : countTo($('s30'), toDisp(a30), isMg() ? 0 : 1);
+    if (!p.length) { $('sTir').textContent = '–'; delete $('sTir').dataset.v; }
+    else {
+      const pct = Math.round(p.filter(e => e.v >= settings.lo && e.v <= settings.hi).length / p.length * 100);
+      countTo($('sTir'), pct, 0, '%');
+    }
+  }
+
+  // ---- Chart ----
+  function smoothPath(pts) {
+    if (pts.length < 2) return '';
+    let d = `M${pts[0][0]},${pts[0][1]}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+      const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      d += ` C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${p2[0]},${p2[1]}`;
+    }
+    return d;
+  }
+  function renderChart() {
+    const svg = $('chart'), W = 340, H = 190, P = 12;
+    const now = Date.now(), cut = now - period * 864e5;
+    const pts = inPeriod(period).sort((a, b) => a.t - b.t);
+    const dfmt = t => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    $('axStart').textContent = dfmt(cut); $('axEnd').textContent = 'Today';
+    if (!pts.length) { svg.innerHTML = `<text class="empty" x="${W/2}" y="${H/2}" text-anchor="middle">No readings in this period</text>`; return; }
+    const vals = pts.map(p => p.v).concat([settings.lo, settings.hi]);
+    const min = Math.max(0, Math.min(...vals) - 1), max = Math.max(...vals) + 1;
+    const x = t => P + (t - cut) / (now - cut) * (W - 2 * P);
+    const y = v => H - P - (v - min) / (max - min) * (H - 2 * P);
+    const xy = pts.map(p => [x(p.t), y(p.v)]);
+    const line = smoothPath(xy);
+    const area = line ? `${line} L${xy[xy.length-1][0]},${H} L${xy[0][0]},${H} Z` : '';
+    svg.innerHTML = `
+      <defs>
+        <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#818cf8" stop-opacity=".45"/><stop offset="1" stop-color="#818cf8" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <rect x="0" y="${y(settings.hi)}" width="${W}" height="${y(settings.lo) - y(settings.hi)}" rx="8" fill="#34d399" opacity=".09"/>
+      <line x1="0" x2="${W}" y1="${y(settings.hi)}" y2="${y(settings.hi)}" stroke="#34d399" stroke-opacity=".35" stroke-dasharray="3 5"/>
+      <line x1="0" x2="${W}" y1="${y(settings.lo)}" y2="${y(settings.lo)}" stroke="#34d399" stroke-opacity=".35" stroke-dasharray="3 5"/>
+      ${area ? `<path class="area" d="${area}" fill="url(#areaGrad)"/>` : ''}
+      ${line ? `<path class="line draw" d="${line}" vector-effect="non-scaling-stroke"/>` : ''}
+      ${xy.map((p, i) => `<circle class="pt" cx="${p[0]}" cy="${p[1]}" r="4.5" fill="${status(pts[i].v)[2]}" stroke="#07070c" stroke-width="2" style="animation-delay:${300 + i * (900 / xy.length)}ms"/>`).join('')}`;
+    const path = svg.querySelector('.line');
+    if (path) { const L = path.getTotalLength() * 1.5; path.style.strokeDasharray = L; path.style.strokeDashoffset = L; }
+  }
+
+  // ---- History ----
+  function dayLabel(t) {
+    const d = new Date(t), today = new Date(); today.setHours(0,0,0,0);
+    const diff = Math.round((today - new Date(d).setHours(0,0,0,0)) / 864e5);
+    if (diff === 0) return 'Today';
+    if (diff === 1) return 'Yesterday';
+    return d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' });
+  }
+  function renderList() {
+    const list = $('list');
+    const sorted = [...entries].sort((a, b) => b.t - a.t);
+    if (!sorted.length) {
+      list.innerHTML = `<div class="glass empty-state"><div class="big">🩸</div>Your readings will show up here.</div>`;
+      return;
+    }
+    let html = '', lastDay = '', i = 0;
+    for (const e of sorted.slice(0, 200)) {
+      const dl = dayLabel(e.t);
+      if (dl !== lastDay) { html += `<div class="day">${dl}</div>`; lastDay = dl; }
+      const [label, col] = status(e.v);
+      const time = new Date(e.t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+      html += `<div class="glass entry rise ${e.id === lastNewId ? 'new' : ''}" style="--d:${Math.min(i++, 12)}" data-id="${e.id}">
+        <div class="badge" style="color:${col}"><span style="color:var(--text)">${fmt(e.v)}</span></div>
+        <div class="meta"><b style="color:${col}">${label}</b><span>${time}${e.tag ? ' · ' + e.tag : ''}</span></div>
+        <button class="del" aria-label="Delete"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></svg></button>
+      </div>`;
+    }
+    list.innerHTML = html;
+    lastNewId = null;
+  }
+
+  function render() {
+    document.querySelectorAll('.unitLabel').forEach(el => el.textContent = unitName());
+    const latest = [...entries].sort((a, b) => b.t - a.t)[0];
+    renderHero(latest); renderStats(); renderChart(); renderList();
+    const h = new Date().getHours();
+    $('hello').textContent = `${h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}, ${USERNAME}`;
+    requestAnimationFrame(() => moveSlider($('periodSeg')));
+  }
+
+  // ---- Sheets ----
+  let openSheet = null;
+  function open(sheet) { openSheet = sheet; sheet.classList.add('open'); $('backdrop').classList.add('open'); }
+  function close() { if (!openSheet) return; openSheet.classList.remove('open'); $('backdrop').classList.remove('open'); document.activeElement?.blur(); openSheet = null; }
+  $('backdrop').addEventListener('click', close);
+  document.querySelectorAll('.grab').forEach(g => g.addEventListener('click', close));
+
+  // Add reading
+  $('fab').addEventListener('click', () => {
+    const now = new Date();
+    $('date').value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    $('time').value = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    $('level').value = ''; $('preview').textContent = ''; tag = '';
+    $('level').placeholder = isMg() ? '0' : '0.0';
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
+    open($('addSheet'));
+    setTimeout(() => $('level').focus(), 350);
+  });
+  $('level').addEventListener('input', () => {
+    const v = parseFloat($('level').value.replace(',', '.'));
+    if (!isFinite(v) || v <= 0) { $('preview').textContent = ''; return; }
+    const [label, col] = status(fromIn(v));
+    $('preview').textContent = label; $('preview').style.color = col;
+  });
+  $('chips').addEventListener('click', e => {
+    const c = e.target.closest('.chip'); if (!c) return;
+    const on = !c.classList.contains('on');
+    document.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
+    c.classList.toggle('on', on); tag = on ? c.textContent : '';
+  });
+  $('addSheet').addEventListener('submit', e => {
+    e.preventDefault();
+    const raw = parseFloat($('level').value.replace(',', '.'));
+    if (!isFinite(raw) || raw <= 0) { $('level').parentElement.classList.remove('shake'); void $('level').offsetWidth; $('level').parentElement.classList.add('shake'); return; }
+    const t = new Date(`${$('date').value}T${$('time').value}`).getTime();
+    if (!isFinite(t)) { toast('Check the date', false); return; }
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    entries.push({ id, t, v: fromIn(raw), tag });
+    save(KEY, entries);
+    lastNewId = id;
+    close(); render();
+    toast('Reading saved');
+    if (navigator.vibrate) navigator.vibrate(15);
+  });
+
+  // Delete
+  $('list').addEventListener('click', e => {
+    const btn = e.target.closest('.del'); if (!btn) return;
+    const row = btn.closest('.entry');
+    if (!confirm('Delete this reading?')) return;
+    row.classList.add('gone');
+    setTimeout(() => {
+      entries = entries.filter(x => x.id !== row.dataset.id);
+      save(KEY, entries); render();
+    }, 350);
+  });
+
+  // Period toggle
+  $('periodSeg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $('periodSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    moveSlider($('periodSeg'));
+    period = +b.dataset.days; renderChart(); renderStats();
+  });
+
+  // Settings
+  let draftUnit;
+  function fillRange() {
+    const conv = v => draftUnit === 'mgdl' ? String(Math.round(v * MGDL)) : (Math.round(v * 10) / 10).toFixed(1);
+    $('lo').value = conv(settings.lo); $('hi').value = conv(settings.hi);
+  }
+  $('settingsBtn').addEventListener('click', () => {
+    draftUnit = settings.unit;
+    $('unitSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.unit === draftUnit));
+    fillRange(); open($('setSheet'));
+    requestAnimationFrame(() => moveSlider($('unitSeg')));
+  });
+  $('unitSeg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    // keep whatever range was typed, converted to the new unit
+    const parse = s => { const v = parseFloat(s.replace(',', '.')); return draftUnit === 'mgdl' ? v / MGDL : v; };
+    const lo = parse($('lo').value), hi = parse($('hi').value);
+    if (isFinite(lo) && isFinite(hi) && lo < hi) { settings.lo = lo; settings.hi = hi; }
+    draftUnit = b.dataset.unit;
+    $('unitSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    moveSlider($('unitSeg')); fillRange();
+  });
+  $('saveSettings').addEventListener('click', () => {
+    const parse = s => { const v = parseFloat(s.replace(',', '.')); return draftUnit === 'mgdl' ? v / MGDL : v; };
+    const lo = parse($('lo').value), hi = parse($('hi').value);
+    if (isFinite(lo) && isFinite(hi) && lo > 0 && lo < hi) { settings.lo = lo; settings.hi = hi; }
+    settings.unit = draftUnit; save(SKEY, settings);
+    close(); render();
+  });
+
+  // CSV backup
+  $('exportBtn').addEventListener('click', async () => {
+    const rows = [['date', 'time', 'mmol_per_l', 'mg_per_dl', 'when']];
+    [...entries].sort((a, b) => a.t - b.t).forEach(e => {
+      const d = new Date(e.t);
+      rows.push([`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`, `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+                 (Math.round(e.v * 10) / 10).toFixed(1), Math.round(e.v * MGDL), e.tag || '']);
+    });
+    const csv = rows.map(r => r.map(c => /[",\n]/.test(c) ? `"${String(c).replace(/"/g, '""')}"` : c).join(',')).join('\n');
+    const file = new File([csv], `sweetspot-${new Date().toISOString().slice(0,10)}.csv`, { type: 'text/csv' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Sweetspot export' }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  $('importBtn').addEventListener('click', () => $('importFile').click());
+  $('importFile').addEventListener('change', async ev => {
+    const f = ev.target.files[0]; if (!f) return;
+    const lines = (await f.text()).trim().split(/\r?\n/).slice(1);
+    const seen = new Set(entries.map(e => e.t + ':' + e.v.toFixed(2)));
+    let added = 0;
+    for (const line of lines) {
+      const [date, time, mmol, , t2 = ''] = line.split(',').map(s => s.replace(/^"|"$/g, ''));
+      const t = new Date(`${date}T${time || '00:00'}`).getTime(), v = parseFloat(mmol);
+      if (!isFinite(t) || !isFinite(v)) continue;
+      const k = t + ':' + v.toFixed(2); if (seen.has(k)) continue;
+      seen.add(k); entries.push({ id: t.toString(36) + Math.random().toString(36).slice(2, 6), t, v, tag: t2 }); added++;
+    }
+    save(KEY, entries); ev.target.value = ''; close(); render();
+    toast(`Imported ${added} reading${added === 1 ? '' : 's'}`);
+  });
+
+  // ---- Auth ----
+  async function sha256(text) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  function showApp() { $('login').hidden = true; $('app').hidden = false; render(); }
+  function showLogin() { $('app').hidden = true; $('login').hidden = false; $('pass').value = ''; shownHero = null; }
+  $('loginForm').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const ok = $('user').value.trim() === USERNAME && (await sha256($('pass').value)) === PASSWORD_SHA256;
+    if (!ok) {
+      $('loginErr').textContent = 'Wrong username or password'; $('pass').value = '';
+      const f = $('loginForm'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake');
+      return;
+    }
+    $('loginErr').textContent = '';
+    save(AUTH_KEY, PASSWORD_SHA256);
+    showApp();
+  });
+  $('logoutBtn').addEventListener('click', () => { try { localStorage.removeItem(AUTH_KEY); } catch {} close(); showLogin(); });
+
+  window.addEventListener('resize', () => { moveSlider($('periodSeg')); });
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  load(AUTH_KEY, null) === PASSWORD_SHA256 ? showApp() : showLogin();
+})();
+</script>
+</body>
+</html>
